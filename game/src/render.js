@@ -1,4 +1,5 @@
-// SKYLANCE — renderer. Pure Canvas 2D, everything drawn procedurally:
+// SKYLANCE 3D — renderer. Pure Canvas, everything drawn procedurally,
+// with a pseudo-3D projection layer (three.js) over the parallax sky:
 // three parallax layers (starfield, cloud sea, ridge silhouettes) plus
 // aurora ribbons, speed lines, vector-drawn aircraft with banking and
 // engine flames, glowing ordnance, particles, and every UI screen
@@ -1191,6 +1192,9 @@ SKY.Render = (function () {
     ctx.save();
     if (S.shake > 0.2) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
     drawSky(stage, t, scroll);
+    // pseudo-3D projection layer: terrain deck, faceted ranges,
+    // light gates, star streaks and aircraft shadows (three.js)
+    if (SKY.Three) SKY.Three.draw(ctx, W, H, t, scroll, S, stage);
     if (S.screen === 'title') {
       drawParticles(S);
       drawTitle(S, t, hover);

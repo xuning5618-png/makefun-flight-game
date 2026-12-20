@@ -1,10 +1,20 @@
-# SKYLANCE: Aurora Squadron — Vertical Flight Shooter
+# SKYLANCE 3D: Aurora Squadron — Pseudo-3D Flight Shooter
 [![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/xuning5618-png/makefun-flight-game/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/xuning5618-png/makefun-flight-game/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
 **Three skies. Five hunters. One lance against the storm.**
 
+> **v3 — 3D Aurora Overdrive:** a real-time pseudo-3D projection layer
+> (pinhole camera, `game/src/three.js`) under the dogfights — a
+> perspective terrain deck streaming toward the viewer with runway
+> edge lights, faceted two-tone mountain ranges with snow caps and
+> aurora rim light flanking the corridor, glowing light gates with
+> orbiting beacons to thread through, radial star streaks for FOV
+> speed feel, and projected aircraft shadows with altitude tethers.
+> The camera sways against your ship as you bank. Still zero
+> libraries, zero assets — every vertex is projected in code.
+>
 > **v2 — Aurora Overdrive update:** a cinematic title screen (gradient
 > masthead, aurora curtains with hanging light rays, hero-ship close-up
 > with light-ray halo and contrails), layered explosions (flash core,
