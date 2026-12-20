@@ -1,0 +1,7 @@
+node_modules/
+out/
+dossier.json
+*.log
+.DS_Store
+play/
+shots-raw/
