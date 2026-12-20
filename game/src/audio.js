@@ -74,7 +74,21 @@ SKY.audio = (function () {
     }
     if (playing) {
       tone(ARP[step % ARP.length] * (bossMode ? 2 : 1), beat * 0.9, 'square', 0.016, null, musicGain);
+      tone(ARP[(step + 3) % ARP.length] * 2, beat * 0.5, 'sine', 0.008, null, musicGain, beat * 0.5);
       if (step % 2 === 0) tone(chord[0] * 2, beat * 0.8, 'sawtooth', 0.02, chord[0] * 1.9, musicGain);
+      // kick on the beat, hat ticks between — the drive under the arp
+      if (step % 4 === 0) tone(128, 0.16, 'sine', 0.16, 44, musicGain);
+      if (step % 4 === 2) tone(96, 0.12, 'sine', 0.09, 40, musicGain);
+      if (step % 2 === 1) {
+        var hatSrc = ctx.createBufferSource(); hatSrc.buffer = noiseBuf; hatSrc.loop = true;
+        var hatF = ctx.createBiquadFilter(); hatF.type = 'highpass'; hatF.frequency.value = 7200;
+        var hatG = ctx.createGain();
+        var ht = ctx.currentTime;
+        hatG.gain.setValueAtTime(bossMode ? 0.035 : 0.022, ht);
+        hatG.gain.exponentialRampToValueAtTime(0.0001, ht + 0.045);
+        hatSrc.connect(hatF); hatF.connect(hatG); hatG.connect(musicGain);
+        hatSrc.start(ht); hatSrc.stop(ht + 0.06);
+      }
     }
     step++;
   }
@@ -93,22 +107,58 @@ SKY.audio = (function () {
       var now = performance.now();
       if (now - lastShot < 55) return; // throttle: gunfire is texture, not spam
       lastShot = now;
-      tone(880 + Math.random() * 120, 0.07, 'square', 0.018, 320);
+      var base = 920 + Math.random() * 160;
+      tone(base, 0.07, 'square', 0.016, 300);
+      tone(base * 2.02, 0.045, 'sine', 0.008, 640);
     },
-    enemyHit: function () { if (ctx) tone(300 + Math.random() * 80, 0.04, 'square', 0.012, 180); },
+    enemyHit: function () {
+      if (!ctx) return;
+      tone(340 + Math.random() * 110, 0.04, 'square', 0.011, 170);
+      tone(1900 + Math.random() * 500, 0.03, 'sine', 0.006, 1200);
+    },
     explode: function (size) { // size 0 small drone … 1 boss
       if (!ctx) return;
-      noise(0.25 + size * 0.9, 0.10 + size * 0.22, 2400 - size * 1600, 90);
-      tone(160 - size * 80, 0.3 + size * 0.7, 'sine', 0.12 + size * 0.18, 38);
-      if (size > 0.5) { noise(0.8, 0.14, 900, 60, 0.12); tone(90, 0.9, 'triangle', 0.16, 30, null, 0.1); }
+      // crack (bright transient) + body (filtered noise) + sub thump
+      noise(0.09, 0.10 + size * 0.10, 5200, 1400);
+      noise(0.28 + size * 0.95, 0.11 + size * 0.24, 2600 - size * 1700, 85);
+      tone(175 - size * 85, 0.32 + size * 0.75, 'sine', 0.13 + size * 0.20, 36);
+      tone(720 + Math.random() * 260, 0.16, 'triangle', 0.03 + size * 0.03, 190, null, 0.02);
+      // debris crackle tail
+      for (var i = 0; i < 3; i++)
+        noise(0.05, 0.028, 3400 - i * 700, 900, 0.07 + i * 0.06 + Math.random() * 0.03);
+      if (size > 0.5) {
+        noise(0.9, 0.16, 950, 55, 0.13);
+        tone(92, 0.95, 'triangle', 0.18, 29, null, 0.11);
+        tone(54, 1.1, 'sine', 0.2, 26, null, 0.16);
+      }
     },
     pickup: function () {
       if (!ctx) return;
-      [659.3, 830.6, 987.8].forEach(function (f, i) { tone(f, 0.14, 'triangle', 0.07, null, null, i * 0.05); });
+      [659.3, 830.6, 987.8, 1318.5].forEach(function (f, i) {
+        tone(f, 0.16, 'triangle', 0.07, null, null, i * 0.05);
+        tone(f * 2, 0.1, 'sine', 0.02, null, null, i * 0.05);
+      });
     },
-    chainUp: function (mult) { if (ctx) tone(520 + mult * 90, 0.16, 'triangle', 0.07, 780 + mult * 120); },
-    graze: function () { if (ctx) tone(1560 + Math.random() * 300, 0.05, 'sine', 0.025, 2100); },
-    roll: function () { if (ctx) { noise(0.22, 0.06, 1600, 500); tone(420, 0.2, 'sine', 0.04, 760); } },
+    chainUp: function (mult) {
+      if (!ctx) return;
+      var root = 460 + mult * 82;
+      [1, 1.25, 1.5, 2].forEach(function (m, i) {
+        tone(root * m, 0.17, 'triangle', 0.065, null, null, i * 0.045);
+      });
+      noise(0.14, 0.03, 4200, 1600);
+    },
+    graze: function () {
+      if (!ctx) return;
+      var f = 1560 + Math.random() * 320;
+      tone(f, 0.06, 'sine', 0.026, f * 1.45);
+      tone(f * 1.5, 0.05, 'sine', 0.014, f * 2, null, 0.03);
+    },
+    roll: function () {
+      if (!ctx) return;
+      noise(0.26, 0.07, 700, 2600);
+      noise(0.2, 0.045, 2600, 600, 0.08);
+      tone(420, 0.22, 'sine', 0.04, 820);
+    },
     bomb: function () {
       if (!ctx) return;
       tone(1200, 0.5, 'sawtooth', 0.05, 90);

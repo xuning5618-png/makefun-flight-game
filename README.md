@@ -4,6 +4,17 @@
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/xuning5618-png/makefun-flight-game/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
 **Three skies. Five hunters. One lance against the storm.**
+
+> **v2 — Aurora Overdrive update:** a cinematic title screen (gradient
+> masthead, aurora curtains with hanging light rays, hero-ship close-up
+> with light-ray halo and contrails), layered explosions (flash core,
+> spark streaks, tumbling debris, smoke, double shockwaves, hit-stop on
+> big kills), detailed aircraft (hard outlines, panel lines, twin
+> afterburners with mach diamonds, enemy exhaust flames and glowing
+> cores), pop-in score floaters with chain callouts, a pulsing
+> step-by-step flight coach, and deeper synthesized audio (explosion
+> crack/body/sub layers, debris crackle, chain arpeggios, kick-and-hat
+> drive under the soundtrack).
 SKYLANCE is a complete vertical flight shooter that runs offline in a
 desktop or mobile browser. You pilot the last Aurora Squadron
 interceptor up through the Dawn Coast, the Storm Stratosphere and the
@@ -78,6 +89,6 @@ node main.ts           # build the make.fun dossier into ./out
 
 MIT licensed. Original code, art and sound — built for the make.fun
 flight-game bounty. First flight includes a three-step on-screen
-tutorial (move → roll → bomb) that retires itself once you have done
-each move; stage select, help, pause and results screens are all
-reachable by mouse, touch and keyboard.
+flight coach (move → roll → bomb, with key caps and step dots) that
+retires itself once you have done each move; stage select, help, pause
+and results screens are all reachable by mouse, touch and keyboard.

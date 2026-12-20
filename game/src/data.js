@@ -14,16 +14,16 @@ SKY.H = 800;
 SKY.STAGES = [
   {
     id: 0, name: 'STAGE 1', title: 'Dawn Coast', sub: 'First light over the strait',
-    sky: ['#1b2a5e', '#3a4a8f', '#b4658f', '#f2a65a'],
-    cloud: 'rgba(255,214,190,', ridge: '#232a52', ridgeFar: '#39406e',
-    star: 0.55, aurora: 0.0, sun: { x: 1010, y: 150, r: 62, c: '#ffd9a0' },
+    sky: ['#141f52', '#34479c', '#c95f92', '#ffab52'],
+    cloud: 'rgba(255,214,190,', ridge: '#1e2450', ridgeFar: '#39406e',
+    star: 0.7, aurora: 0.55, sun: { x: 1010, y: 150, r: 62, c: '#ffd9a0' },
     hpMul: 1.0, bulletMul: 1.0, boss: 'warden'
   },
   {
     id: 1, name: 'STAGE 2', title: 'Storm Stratosphere', sub: 'Ride the jet stream, mind the flak',
     sky: ['#0c1430', '#1d2c5c', '#2e4a7a', '#5d7fa8'],
     cloud: 'rgba(190,214,245,', ridge: '#141d3d', ridgeFar: '#24335e',
-    star: 0.85, aurora: 0.25, sun: { x: 240, y: 120, r: 40, c: '#cfe4ff' },
+    star: 0.9, aurora: 0.75, sun: { x: 240, y: 120, r: 40, c: '#cfe4ff' },
     hpMul: 1.45, bulletMul: 1.14, boss: 'tempest'
   },
   {

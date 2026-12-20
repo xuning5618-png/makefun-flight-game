@@ -134,6 +134,57 @@ SKY.Engine = (function () {
   function shockwave(x, y, color, maxR) {
     S.particles.push({ x: x, y: y, vx: 0, vy: 0, life: 0.45, maxLife: 0.45, size: 6, color: color, kind: 'ring', maxR: maxR });
   }
+  // Layered explosion kit: white-hot flash core, tumbling hull debris,
+  // drifting smoke and fast spark streaks on top of the plain burst.
+  function flashAt(x, y, color, size) {
+    S.particles.push({ x: x, y: y, vx: 0, vy: 0, life: 0.22, maxLife: 0.22, size: size, color: color, kind: 'flash', drag: 0, grav: 0 });
+  }
+  function debrisBurst(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      if (S.particles.length > 950) return;
+      var a = Math.random() * TAU, sp = rand(70, 330);
+      S.particles.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70,
+        life: rand(0.5, 1.05), maxLife: 1.05, size: rand(3.5, 8.5),
+        color: Math.random() < 0.4 ? '#ffd9a0' : color,
+        drag: 1.5, grav: 340, kind: 'debris',
+        rot: Math.random() * TAU, vr: rand(-13, 13)
+      });
+    }
+  }
+  function smokePuff(x, y, n, size) {
+    for (var i = 0; i < n; i++) {
+      if (S.particles.length > 950) return;
+      S.particles.push({
+        x: x + rand(-16, 16), y: y + rand(-12, 12),
+        vx: rand(-46, 46), vy: rand(-70, -18),
+        life: rand(0.7, 1.4), maxLife: 1.4, size: rand(0.7, 1.3) * (size || 20),
+        color: '#2c3350', drag: 1.1, grav: -36, kind: 'smoke'
+      });
+    }
+  }
+  function streakBurst(x, y, color, n, speed) {
+    for (var i = 0; i < n; i++) {
+      if (S.particles.length > 950) return;
+      var a = Math.random() * TAU, sp = rand(0.55, 1.15) * speed;
+      S.particles.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: rand(0.16, 0.34), maxLife: 0.34, size: rand(1.8, 3.2),
+        color: color, drag: 2.6, grav: 0, kind: 'streak'
+      });
+    }
+  }
+  function explodeFx(x, y, color, big) {
+    flashAt(x, y, 'rgba(255,190,110,0.85)', big ? 118 : 66);
+    burst(x, y, color, big ? 52 : 28, big ? 380 : 285, 0.85, big ? 4.8 : 3.6);
+    burst(x, y, '#ffffff', big ? 20 : 11, 220, 0.42, 2.6);
+    burst(x, y, '#ffb84d', big ? 26 : 15, big ? 300 : 215, 0.6, 3.8);
+    streakBurst(x, y, '#ffe9a8', big ? 22 : 13, big ? 560 : 430);
+    debrisBurst(x, y, color, big ? 16 : 9);
+    smokePuff(x, y, big ? 8 : 5, big ? 27 : 19);
+    shockwave(x, y, color, big ? 150 : 82);
+    shockwave(x, y, '#ffffff', big ? 96 : 52);
+  }
   function floater(x, y, text, color, big) {
     S.floaters.push({ x: x, y: y, text: text, color: color || '#fff', t: 0, life: big ? 1.5 : 0.95, big: !!big });
     if (S.floaters.length > 40) S.floaters.shift();
@@ -176,7 +227,8 @@ SKY.Engine = (function () {
         S.pBullets.push({ x: wx, y: p.y + 6, vx: 0, vy: -920, r: 5, dmg: S.mods.dmg, lance: false });
       }
       SKY.audio.shoot();
-      burst(p.x, p.y - 26, '#bfe9ff', 1, 60, 0.12, 2.4);
+      flashAt(p.x, p.y - 34, 'rgba(160,235,255,0.8)', 26);
+      streakBurst(p.x, p.y - 34, '#bfe9ff', 2, 190);
     }
   }
 
@@ -194,24 +246,30 @@ SKY.Engine = (function () {
   function damageEnemy(e, dmg, hx, hy) {
     e.hp -= dmg; e.flash = 0.07;
     SKY.audio.enemyHit();
-    burst(hx, hy, '#ffe9a8', 2, 150, 0.22, 2.6);
+    streakBurst(hx, hy, '#ffe9a8', 3, 280);
+    burst(hx, hy, '#ffffff', 2, 150, 0.18, 2.4);
+    if (e.hp > 0 && e.hp < e.maxHp * 0.35 && Math.random() < 0.4)
+      smokePuff(e.x, e.y - 8, 1, 13); // wounded craft trail smoke
     if (e.hp > 0) return false;
     killEnemy(e);
     return true;
   }
 
+  var CHAIN_CALLS = { 3: 'CHAIN ×2!', 6: 'ON FIRE ×3!', 11: 'RAMPAGE ×4!', 18: 'UNSTOPPABLE ×5!', 28: 'SKY REAPER ×6!', 40: 'AURORA LEGEND ×8!' };
   function killEnemy(e) {
     e.dead = true;
     S.kills++;
     bumpChain();
-    addScore(e.score, e.x, e.y - 10);
     var def = SKY.ENEMIES[e.type];
     var big = e.type === 'bulwark' || e.type === 'ace';
-    burst(e.x, e.y, def.color, big ? 46 : 22, big ? 330 : 240, 0.8, big ? 4.4 : 3.2);
-    burst(e.x, e.y, '#ffffff', big ? 16 : 8, 190, 0.4, 2.4);
-    shockwave(e.x, e.y, def.color, big ? 120 : 64);
-    S.shake = Math.min(9, S.shake + (big ? 4.5 : 1.6));
-    SKY.audio.explode(big ? 0.55 : 0.18);
+    addScore(e.score, e.x, e.y - 14);
+    if (S.kills === 1) floater(e.x, e.y - 58, 'FIRST BLOOD!', '#ffd94d', true);
+    else if (big) floater(e.x, e.y - 62, e.type === 'ace' ? 'ACE DOWN!' : 'BULWARK BROKEN!', '#ff7ad9', true);
+    else if (CHAIN_CALLS[S.chain]) floater(S.player.x, S.player.y - 92, CHAIN_CALLS[S.chain], '#ffd94d', true);
+    explodeFx(e.x, e.y, def.color, big);
+    S.shake = Math.min(11, S.shake + (big ? 6 : 2.4));
+    if (big) S.slowmo = Math.max(S.slowmo, 0.07); // hit-stop sells the kill
+    SKY.audio.explode(big ? 0.6 : 0.22);
     if (Math.random() < def.drop) spawnPickup(e.x, e.y);
     if (e.type === 'ember') { // kamikaze also bursts into a small ring
       for (var i = 0; i < 6; i++) enemyShoot(e, (i / 6) * TAU + e.seed, 128, 5);
@@ -234,10 +292,10 @@ SKY.Engine = (function () {
     S.lives--;
     S.chain = 0; S.mult = 1; S.chainTimer = 0;
     S.weapon = Math.max(1, S.weapon - 1);
-    burst(p.x, p.y, '#4dd8ff', 60, 380, 1.0, 4.2);
-    burst(p.x, p.y, '#ffffff', 24, 240, 0.6, 3);
-    shockwave(p.x, p.y, '#ffd94d', 170);
-    S.shake = 13; S.flash = 0.35;
+    explodeFx(p.x, p.y, '#4dd8ff', true);
+    burst(p.x, p.y, '#ffd94d', 30, 320, 0.8, 3.6);
+    shockwave(p.x, p.y, '#ffd94d', 210);
+    S.shake = 14; S.flash = 0.38; S.slowmo = Math.max(S.slowmo, 0.16);
     SKY.audio.playerDown();
     S.eBullets.length = 0; // mercy clear so respawn is fair
     if (S.lives < 0) {
@@ -260,11 +318,15 @@ SKY.Engine = (function () {
     var p = S.player;
     if (S.screen !== 'playing' || p.dead || S.bombs <= 0) return;
     S.bombs--;
-    S.flash = 0.55; S.shake = 16;
-    shockwave(p.x, p.y, '#ff7ad9', 900);
-    shockwave(p.x, p.y, '#ffffff', 620);
-    burst(p.x, p.y, '#ffb3ec', 90, 620, 1.0, 4);
-    floater(p.x, p.y - 70, 'NOVA BOMB', '#ff7ad9', true);
+    S.flash = 0.55; S.shake = 17; S.slowmo = Math.max(S.slowmo, 0.12);
+    flashAt(p.x, p.y, 'rgba(255,170,240,0.9)', 320);
+    shockwave(p.x, p.y, '#ff7ad9', 980);
+    shockwave(p.x, p.y, '#ffffff', 680);
+    shockwave(p.x, p.y, '#ffd94d', 440);
+    burst(p.x, p.y, '#ffb3ec', 100, 660, 1.05, 4.2);
+    streakBurst(p.x, p.y, '#ffffff', 36, 780);
+    debrisBurst(p.x, p.y, '#ff7ad9', 14);
+    floater(p.x, p.y - 84, '✸ NOVA BOMB ✸', '#ff7ad9', true);
     SKY.audio.bomb();
     var i;
     for (i = 0; i < S.eBullets.length; i++)
@@ -291,6 +353,12 @@ SKY.Engine = (function () {
 
   function advanceTutorial() {
     S.tutorial++;
+    if (S.player && !S.player.dead) {
+      floater(S.player.x, S.player.y - 78, S.tutorial >= 3 ? '★ READY, PILOT! ★' : '✓ NICE!', '#8aff6e', true);
+      burst(S.player.x, S.player.y - 30, '#8aff6e', 16, 220, 0.5, 3);
+      shockwave(S.player.x, S.player.y, '#8aff6e', 78);
+    }
+    SKY.audio.pickup();
     if (S.tutorial >= 3) { S.tutorialDone = true; saveFlag('skylance_tutorial_done'); }
   }
 
@@ -317,10 +385,12 @@ SKY.Engine = (function () {
     var b = S.boss;
     addScore(b.def.score, b.x, b.y);
     S.kills++;
-    for (var i = 0; i < 5; i++)
-      burst(b.x + rand(-70, 70), b.y + rand(-46, 46), i % 2 ? b.def.color : '#ffffff', 55, 460, 1.25, 5);
-    shockwave(b.x, b.y, '#ffffff', 560);
-    shockwave(b.x, b.y, b.def.accent, 820);
+    for (var i = 0; i < 6; i++)
+      explodeFx(b.x + rand(-90, 90), b.y + rand(-56, 56), i % 2 ? b.def.color : '#ffb84d', true);
+    flashAt(b.x, b.y, 'rgba(255,240,210,0.95)', 420);
+    shockwave(b.x, b.y, '#ffffff', 620);
+    shockwave(b.x, b.y, b.def.accent, 900);
+    shockwave(b.x, b.y, '#ffd94d', 380);
     S.shake = 18; S.flash = 0.7; S.slowmo = 0.55;
     SKY.audio.explode(1);
     SKY.audio.setBossMode(false);
@@ -401,15 +471,25 @@ SKY.Engine = (function () {
     p.y = clamp(p.y, 150, H - 52);
     var targetTilt = clamp(p.vx / 620, -0.62, 0.62);
     p.tilt += (targetTilt - p.tilt) * Math.min(1, dt * 10);
-    // engine trail
+    // twin engine trails + wingtip vapour ribbons
     p.trailT -= dt;
     if (p.trailT <= 0) {
-      p.trailT = 0.016;
-      S.particles.push({
-        x: p.x + rand(-3, 3), y: p.y + 30, vx: rand(-16, 16), vy: rand(190, 280),
-        life: 0.32, maxLife: 0.32, size: rand(2.6, 4.6),
-        color: Math.random() < 0.5 ? '#ffb84d' : '#4dd8ff', kind: 'flame', drag: 0, grav: 0
+      p.trailT = 0.014;
+      [-6, 6].forEach(function (ex) {
+        S.particles.push({
+          x: p.x + ex + rand(-2, 2), y: p.y + 30, vx: rand(-14, 14) - p.vx * 0.08, vy: rand(220, 320),
+          life: 0.34, maxLife: 0.34, size: rand(3, 5.4),
+          color: Math.random() < 0.55 ? '#ffb84d' : '#4dd8ff', kind: 'flame', drag: 0, grav: 0
+        });
       });
+      if (Math.abs(p.vx) > 240) {
+        var tipX = p.x + (p.vx > 0 ? -46 : 46);
+        S.particles.push({
+          x: tipX, y: p.y + 24, vx: -p.vx * 0.22, vy: 150,
+          life: 0.4, maxLife: 0.4, size: 3.2,
+          color: 'rgba(220,242,255,0.8)', kind: 'flame', drag: 0, grav: 0
+        });
+      }
     }
     firePlayer(dt);
     if (S.tutorial === 2 && S.stageTime > 14) advanceTutorial();
@@ -638,9 +718,9 @@ SKY.Engine = (function () {
         addScore(25 * S.mods.grazeMul);
         if (!S.grazeFloaterT || S.time - S.grazeFloaterT > 0.45) {
           S.grazeFloaterT = S.time;
-          floater(p.x + rand(-24, 24), p.y - 40, 'GRAZE', '#9fe8ff');
+          floater(p.x + rand(-30, 30), p.y - 46, 'GRAZE +' + Math.round(25 * S.mods.grazeMul * S.mult), '#9fe8ff');
         }
-        burst(p.x, p.y, '#9fe8ff', 4, 120, 0.25, 2);
+        streakBurst(p.x, p.y, '#9fe8ff', 5, 210);
         SKY.audio.graze();
       }
     }
@@ -680,9 +760,12 @@ SKY.Engine = (function () {
 
   function collectPickup(pk) {
     var def = SKY.PICKUPS[pk.kind];
-    floater(pk.x, pk.y - 22, def.label, def.color, true);
-    burst(pk.x, pk.y, def.color, 18, 210, 0.5, 3);
-    shockwave(pk.x, pk.y, def.color, 64);
+    floater(pk.x, pk.y - 30, def.label, def.color, true);
+    flashAt(pk.x, pk.y, 'rgba(255,255,255,0.75)', 62);
+    burst(pk.x, pk.y, def.color, 26, 260, 0.55, 3.4);
+    streakBurst(pk.x, pk.y, def.color, 10, 340);
+    shockwave(pk.x, pk.y, def.color, 86);
+    shockwave(pk.x, pk.y, '#ffffff', 52);
     SKY.audio.pickup();
     if (pk.kind === 'power') {
       if (S.weapon < 5) S.weapon++;
@@ -727,19 +810,19 @@ SKY.Engine = (function () {
     }
     if (kind === 'boss') {
       startStage(2, false);
-      S.score = 86400; S.mult = 6; S.chain = 31; S.chainTimer = 3;
-    S.tutorialDone = true;
+      S.score = 86400; S.mult = 6; S.chain = 31; S.chainTimer = 3; S.kills = 87;
+      S.tutorialDone = true; S.tutorial = 3;
       S.weapon = 5; S.wingmen = 2; S.player.shield = true;
       S.stageTime = SKY.BOSS_AT[2]; S.waveIdx = SKY.WAVES[2].length;
       S.bossSpawned = true; spawnBoss();
-      S.boss.y = S.boss.ty; S.boss.entered = true;
+      S.boss.ty = 222; S.boss.y = S.boss.ty; S.boss.entered = true; S.boss.moveT = -1.35;
       S.boss.hp = S.boss.maxHp * 0.38; S.boss.phase = 2;
       S.banner = null; S.bannerT = 0;
       seedBattleFx(true); S.demo = true;
       return;
     }
     startStage(0, false); // battle
-    S.tutorialDone = true;
+    S.tutorialDone = true; S.tutorial = 3; S.kills = 14;
     S.score = 24750; S.mult = 4; S.chain = 14; S.chainTimer = 3;
     S.weapon = 4; S.wingmen = 1; S.player.shield = true;
     S.banner = null; S.bannerT = 0;
@@ -783,11 +866,16 @@ SKY.Engine = (function () {
     }
     spawnPickup(W / 2 - 215, 440, 'power');
     spawnPickup(W / 2 + 255, 385, 'shield');
-    burst(430, 305, '#ff7a59', 30, 300, 0.8, 3.6);
-    burst(880, 255, '#ffb84d', 24, 260, 0.7, 3.2);
-    shockwave(430, 305, '#ff7a59', 110);
-    floater(430, 266, '+1200', '#ffd94d', true);
-    floater(880, 218, '+600', '#eaf4ff');
+    explodeFx(430, 305, '#ff7a59', true);
+    explodeFx(880, 255, '#ffb84d', false);
+    explodeFx(655, 410, '#ff7ad9', false);
+    floater(430, 238, '+1200', '#ffd94d', true);
+    floater(880, 200, '+600', '#eaf4ff', true);
+    floater(655, 352, 'CHAIN ×' + S.mult + '!', '#ffd94d', true);
+    floater(S.player.x + 120, S.player.y - 70, 'GRAZE +100', '#9fe8ff');
+    // stretch seeded fx so captures catch explosions mid-bloom
+    S.particles.forEach(function (pt) { pt.life *= 2.1; pt.maxLife *= 2.1; });
+    S.floaters.forEach(function (fl) { fl.life *= 1.7; });
   }
   function demoInput(t) {
     // Orbit the lower-centre of the sky so showcase captures stay composed.
